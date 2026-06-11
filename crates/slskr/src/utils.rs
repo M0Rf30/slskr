@@ -66,12 +66,17 @@ pub fn request_body(request: &str) -> &str {
 }
 
 pub fn route_requires_auth(config: &AppConfig, path: &str) -> bool {
+    // Keep this list in sync with docs/http-api.md. `/api/application/build`
+    // only reports the same version metadata as the anonymous `/api/version`
+    // route and is fetched by the web UI footer while the login form is
+    // showing, before any token exists.
     config.auth_required
         && path.starts_with("/api/")
         && path != "/api/health"
         && path != "/api/version"
         && path != "/api/capabilities"
         && path != "/api/session/enabled"
+        && path != "/api/application/build"
 }
 
 pub fn csrf_origin_allowed(

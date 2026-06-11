@@ -33366,6 +33366,33 @@ mod tests {
         assert_eq!(session_enabled.status, "200 OK");
         assert_eq!(session_enabled.body, "true");
 
+        // The login page footer fetches build info before any token exists;
+        // it must stay anonymous (it discloses nothing beyond /api/version).
+        let anonymous_build =
+            super::route_http_request("GET", "/api/v0/application/build", None, "", &state)
+                .await
+                .unwrap();
+        assert_eq!(anonymous_build.status, "200 OK");
+        assert!(anonymous_build.body.contains("\"current\""));
+
+        let anonymous_build_with_query = super::route_http_request(
+            "GET",
+            "/api/v0/application/build?checkForUpdates=true",
+            None,
+            "",
+            &state,
+        )
+        .await
+        .unwrap();
+        assert_eq!(anonymous_build_with_query.status, "200 OK");
+
+        // Sibling application routes must remain protected.
+        let protected_application =
+            super::route_http_request("GET", "/api/v0/application", None, "", &state)
+                .await
+                .unwrap();
+        assert_eq!(protected_application.status, "401 Unauthorized");
+
         let capabilities =
             super::route_http_request("GET", "/api/v0/capabilities", None, "", &state)
                 .await

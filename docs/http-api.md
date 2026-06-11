@@ -16,6 +16,15 @@ Authorization: Bearer <token>
 
 Tokens are configured in your `slskr.config.toml` file. Request without valid token returns `401 Unauthorized`.
 
+The following endpoints are intentionally anonymous so health probes and the
+web UI login page work before authentication:
+
+- `GET /api/health`
+- `GET /api/version`
+- `GET /api/capabilities`
+- `GET /api/session/enabled`
+- `GET /api/application/build` (same version metadata as `/api/version`)
+
 ### CSRF Protection
 
 All mutating requests (POST, PUT, DELETE) require CSRF origin verification:

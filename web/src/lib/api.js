@@ -85,6 +85,37 @@ export const reloadAfterUnauthorized = (
   return true;
 };
 
+// Routes whose 401 responses are handled by their callers (session checks,
+// login attempts, server/application status probes used around the login
+// flow). A 401 from these must never force a page reload.
+const UNAUTHORIZED_RELOAD_EXEMPT_ROUTES = ['/application', '/server', '/session'];
+
+export const isUnauthorizedReloadExemptUrl = (url) => {
+  let path = String(url ?? '');
+
+  for (const separator of ['?', '#']) {
+    const index = path.indexOf(separator);
+    if (index !== -1) {
+      path = path.slice(0, index);
+    }
+  }
+
+  if (apiBaseUrl && path.startsWith(apiBaseUrl)) {
+    path = path.slice(apiBaseUrl.length) || '/';
+  }
+
+  return UNAUTHORIZED_RELOAD_EXEMPT_ROUTES.some(
+    (route) => path === route || path.startsWith(`${route}/`),
+  );
+};
+
+// A hard reload is only useful to kick an authenticated UI back to the login
+// form once its session expires. Without a stored token the login form is
+// already showing, and reloading would loop forever when any component on the
+// login page receives a 401.
+export const shouldReloadAfterUnauthorized = ({ hadToken, url }) =>
+  Boolean(hadToken) && !isUnauthorizedReloadExemptUrl(url);
+
 api.interceptors.request.use((config) => {
   const token = getToken();
 
@@ -127,14 +158,17 @@ api.interceptors.response.use(
       }
 
       // Handle 401 (authentication)
-      if (
-        status === 401 &&
-        !['/session', '/server', '/application'].includes(url)
-      ) {
-        console.debug('received 401 from api route, logging out');
-        clearToken();
-        reloadAfterUnauthorized();
-        return Promise.reject(error);
+      if (status === 401) {
+        const hadToken = Boolean(getToken());
+
+        if (!isUnauthorizedReloadExemptUrl(url)) {
+          clearToken();
+        }
+
+        if (shouldReloadAfterUnauthorized({ hadToken, url })) {
+          console.debug('received 401 from api route, logging out');
+          reloadAfterUnauthorized();
+        }
       }
     }
 

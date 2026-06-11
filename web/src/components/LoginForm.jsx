@@ -64,6 +64,19 @@ const LoginForm = ({ error, loading, onLoginAttempt }) => {
 
   const { password, username } = state;
 
+  // Submit through the form so both the Login button and the Enter key work,
+  // and prevent the browser's native submission: it would navigate (reloading
+  // the login page) and abort the in-flight login request.
+  const submitLogin = (event) => {
+    event?.preventDefault?.();
+
+    if (!ready || loading) {
+      return;
+    }
+
+    onLoginAttempt(username, password, false);
+  };
+
   return (
     <>
       <Grid
@@ -90,7 +103,10 @@ const LoginForm = ({ error, loading, onLoginAttempt }) => {
               }}
             />
           </Header>
-          <Form size="large">
+          <Form
+            onSubmit={submitLogin}
+            size="large"
+          >
             <Segment raised>
               <Input
                 data-testid="login-username"
@@ -123,9 +139,9 @@ const LoginForm = ({ error, loading, onLoginAttempt }) => {
               disabled={!ready || loading}
               fluid
               loading={loading}
-              onClick={() => onLoginAttempt(username, password, false)}
               primary
               size="large"
+              type="submit"
             >
               <Icon name="sign in" />
               Login
